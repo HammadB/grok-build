@@ -250,6 +250,9 @@ pub struct SessionContext {
     /// When `Some`, injected into `Resources` so `memory_search` / `memory_get`
     /// tools can access it. When `None`, the tools return "not enabled".
     pub memory_backend: Option<Arc<dyn crate::types::memory_backend::MemoryBackend>>,
+    /// Workspace-scoped backend for searching prior sessions.
+    pub session_search_backend:
+        Option<Arc<dyn crate::types::session_search_backend::SessionSearchBackend>>,
     /// Optional web search configuration. When `Enabled`, a `WebSearchClient`
     /// is created and injected into `Resources` so the `web_search` tool can
     /// call the Responses API. When `Disabled` (default), the tool returns a
@@ -707,6 +710,7 @@ impl ToolRegistryBuilder {
         b.register::<opencode::OpenCodeSkillTool>();
         b.register::<crate::implementations::memory::search_tool::MemorySearchImpl>();
         b.register::<crate::implementations::memory::get_tool::MemoryGetImpl>();
+        b.register::<crate::implementations::session_search::SessionSearchTool>();
         b.register::<crate::implementations::search_tool::SearchTool>();
         b.register_with_params::<
                 crate::implementations::use_tool::UseTool,
@@ -989,6 +993,9 @@ impl ToolRegistryBuilder {
         }
         if let Some(memory_backend) = ctx.memory_backend {
             resources.insert(memory_backend);
+        }
+        if let Some(session_search_backend) = ctx.session_search_backend {
+            resources.insert(session_search_backend);
         }
         if let Some(auth_provider) = ctx.auth_provider.clone() {
             resources.insert(auth_provider);
@@ -2004,6 +2011,7 @@ mod tests {
             skills: vec![],
             state_path: tmp.path().join("state.json"),
             memory_backend: None,
+            session_search_backend: None,
             web_search_config: crate::implementations::web_search::WebSearchConfig::default(),
             web_fetch_config:
                 crate::implementations::grok_build::web_fetch::WebFetchConfig::default(),

@@ -817,6 +817,13 @@ pub(crate) async fn spawn_session_actor(
         }
         Arc::new(TokioMutex::new(state))
     };
+    let session_search_backend: std::sync::Arc<
+        dyn xai_grok_tools::types::session_search_backend::SessionSearchBackend,
+    > = std::sync::Arc::new(
+        crate::session::session_search_backend::ShellSessionSearchBackend::new(
+            tool_context.cwd.as_path(),
+        ),
+    );
     let rebuild_spec = std::sync::Arc::new(crate::session::agent_rebuild::AgentRebuildSpec {
         working_directory: tool_context.cwd.as_path().to_path_buf(),
         terminal_backend: terminal_backend.clone(),
@@ -835,6 +842,7 @@ pub(crate) async fn spawn_session_actor(
             .as_ref()
             .map(|s| s.workspace_memory_file().to_string_lossy().into_owned()),
         memory_backend: memory_backend_for_spec,
+        session_search_backend: Some(session_search_backend),
         web_search_config: web_search_config.clone(),
         backend_search: backend_tools_enabled,
         web_fetch_config: web_fetch_config.clone(),

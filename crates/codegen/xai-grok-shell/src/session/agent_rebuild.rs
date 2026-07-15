@@ -62,6 +62,7 @@ use xai_grok_tools::notification::ToolNotificationHandle;
 use xai_grok_tools::types::SharedApiKeyProvider;
 use xai_grok_tools::types::compat::CompatConfig;
 use xai_grok_tools::types::memory_backend::MemoryBackend;
+use xai_grok_tools::types::session_search_backend::SessionSearchBackend;
 /// Shell-resolved per-tool `ToolConfig.params` JSON maps, bundled into one
 /// named struct so the spawn telescopes carry a single argument instead of
 /// adjacent identically-typed positionals that a caller could transpose.
@@ -92,6 +93,7 @@ pub(crate) struct AgentRebuildSpec {
     pub memory_global_path: Option<String>,
     pub memory_workspace_path: Option<String>,
     pub memory_backend: Option<Arc<dyn MemoryBackend>>,
+    pub session_search_backend: Option<Arc<dyn SessionSearchBackend>>,
     pub web_search_config: WebSearchConfig,
     pub backend_search: bool,
     pub web_fetch_config: WebFetchConfig,
@@ -188,6 +190,7 @@ impl AgentRebuildSpec {
             memory_global_path,
             memory_workspace_path,
             memory_backend,
+            session_search_backend,
             web_search_config,
             backend_search,
             web_fetch_config,
@@ -279,6 +282,9 @@ impl AgentRebuildSpec {
         }
         if let Some(memory_backend) = memory_backend.clone() {
             builder = builder.with_memory_backend(memory_backend);
+        }
+        if let Some(session_search_backend) = session_search_backend.clone() {
+            builder = builder.with_session_search_backend(session_search_backend);
         }
         if let Some(lsp) = lsp.clone() {
             builder = builder.with_lsp(lsp);
@@ -390,6 +396,7 @@ pub(crate) fn test_rebuild_spec_default() -> Arc<AgentRebuildSpec> {
         memory_global_path: None,
         memory_workspace_path: None,
         memory_backend: None,
+        session_search_backend: None,
         web_search_config: WebSearchConfig::default(),
         backend_search: false,
         web_fetch_config: WebFetchConfig::Disabled,
