@@ -90,6 +90,7 @@ pub(crate) const ALL_TOOL_KINDS: &[ToolKind] = &[
     ToolKind::Skill,
     ToolKind::MemorySearch,
     ToolKind::MemoryGet,
+    ToolKind::SessionSearch,
     ToolKind::Task,
     ToolKind::EnterPlan,
     ToolKind::ExitPlan,
@@ -130,7 +131,7 @@ pub(crate) fn kind_allowed(mode: CapabilityMode, kind: ToolKind) -> bool {
         Plan | EnterPlan | ExitPlan | AskUser | Skill | SearchTool | GoalUpdate => true,
 
         // Read class.
-        Read | MemoryGet | MemorySearch => {
+        Read | MemoryGet | MemorySearch | SessionSearch => {
             matches!(mode, M::ReadOnly | M::ReadWrite | M::Execute)
         }
 
@@ -198,6 +199,17 @@ mod tests {
                     "({mode:?}, {kind:?}): expected present={expected_present}, got {actually_present}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn session_search_is_available_in_every_non_all_read_mode() {
+        for mode in [
+            CapabilityMode::ReadOnly,
+            CapabilityMode::ReadWrite,
+            CapabilityMode::Execute,
+        ] {
+            assert!(kind_allowed(mode, ToolKind::SessionSearch));
         }
     }
 

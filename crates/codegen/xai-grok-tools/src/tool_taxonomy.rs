@@ -55,6 +55,7 @@ impl ToolKind {
             ToolKind::Skill => "Skill",
             ToolKind::MemorySearch => "Memory Search",
             ToolKind::MemoryGet => "Memory Read",
+            ToolKind::SessionSearch => "Session Search",
             ToolKind::Task => "Subagent",
             ToolKind::EnterPlan => "Enter Plan Mode",
             ToolKind::ExitPlan => "Exit Plan Mode",
@@ -84,6 +85,7 @@ impl ToolKind {
             | ToolKind::List
             | ToolKind::MemorySearch
             | ToolKind::MemoryGet
+            | ToolKind::SessionSearch
             | ToolKind::WebSearch
             | ToolKind::WebFetch
             | ToolKind::EnterPlan

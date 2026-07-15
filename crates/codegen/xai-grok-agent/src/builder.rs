@@ -86,6 +86,8 @@ pub struct AgentBuilder {
     session_env: Option<Arc<HashMap<String, String>>>,
     state_path: Option<PathBuf>,
     memory_backend: Option<Arc<dyn xai_grok_tools::types::memory_backend::MemoryBackend>>,
+    session_search_backend:
+        Option<Arc<dyn xai_grok_tools::types::session_search_backend::SessionSearchBackend>>,
     web_search_config: xai_grok_tools::implementations::web_search::WebSearchConfig,
     /// When true, web search and X search are sent as native server-side
     /// tools for execution by the agentic sampler, instead of being
@@ -214,6 +216,7 @@ impl AgentBuilder {
             session_env: None,
             state_path: None,
             memory_backend: None,
+            session_search_backend: None,
             web_search_config: Default::default(),
             backend_search: false,
             web_fetch_config: Default::default(),
@@ -386,6 +389,14 @@ impl AgentBuilder {
         backend: Arc<dyn xai_grok_tools::types::memory_backend::MemoryBackend>,
     ) -> Self {
         self.memory_backend = Some(backend);
+        self
+    }
+    /// Enable read-only search over sessions from the backend's captured workspace.
+    pub fn with_session_search_backend(
+        mut self,
+        backend: Arc<dyn xai_grok_tools::types::session_search_backend::SessionSearchBackend>,
+    ) -> Self {
+        self.session_search_backend = Some(backend);
         self
     }
     /// Set a custom filesystem backend for the ToolBridge.
@@ -702,6 +713,11 @@ impl AgentBuilder {
                     .tools
                     .push((&memory::get_tool::MemoryGetImpl).into());
             }
+            if self.session_search_backend.is_some() {
+                tool_config.tools.push(
+                    (&xai_grok_tools::implementations::session_search::SessionSearchTool).into(),
+                );
+            }
             if self.web_search_config.is_enabled() {
                 use xai_grok_tools::implementations::grok_build;
                 tool_config.tools.push((&grok_build::WebSearchTool).into());
@@ -757,6 +773,14 @@ impl AgentBuilder {
             tool_config
                 .tools
                 .retain(|tc| tc.id != mem_search_id && tc.id != mem_get_id);
+        }
+        if self.session_search_backend.is_none() {
+            let session_search_id = format!(
+                "{}:{}",
+                xai_grok_tools::types::tool::ToolNamespace::GrokBuild,
+                xai_grok_tools::implementations::session_search::SESSION_SEARCH_TOOL_NAME
+            );
+            tool_config.tools.retain(|tc| tc.id != session_search_id);
         }
         if !self.ask_user_question_enabled {
             let ask_user_id = format!(
@@ -1024,6 +1048,7 @@ impl AgentBuilder {
                 skills: skill_info.clone(),
                 state_path,
                 memory_backend: self.memory_backend,
+                session_search_backend: self.session_search_backend,
                 web_search_config: self.web_search_config,
                 web_fetch_config: self.web_fetch_config,
                 lsp: self.lsp,
@@ -2392,5 +2417,85 @@ mod tests {
         let agent = build_with_web_search(true, false, &[]).await;
         assert!(!agent.backend_search_enabled());
         assert!(agent.hosted_tools().is_empty());
+    }
+
+    struct EmptySessionSearchBackend;
+
+    impl xai_grok_tools::types::session_search_backend::SessionSearchBackend
+        for EmptySessionSearchBackend
+    {
+        fn search<'life0, 'life1, 'async_trait>(
+            &'life0 self,
+            _query: &'life1 str,
+            _limit: usize,
+            _offset: usize,
+        ) -> std::pin::Pin<
+            Box<
+                dyn std::future::Future<
+                        Output = Result<
+                            xai_grok_tools::types::session_search_backend::SessionSearchResponse,
+                            Box<dyn std::error::Error + Send + Sync>,
+                        >,
+                    > + Send
+                    + 'async_trait,
+            >,
+        >
+        where
+            'life0: 'async_trait,
+            'life1: 'async_trait,
+            Self: 'async_trait,
+        {
+            Box::pin(async {
+                Ok(
+                    xai_grok_tools::types::session_search_backend::SessionSearchResponse {
+                        results: vec![],
+                        next_offset: None,
+                        total_estimate: Some(0),
+                        bootstrapping: false,
+                    },
+                )
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn session_search_tool_is_registered_only_with_backend() {
+        use xai_grok_tools::computer::local::LocalTerminalBackend;
+        use xai_grok_tools::notification::ToolNotificationHandle;
+
+        async fn build(
+            backend: Option<
+                Arc<dyn xai_grok_tools::types::session_search_backend::SessionSearchBackend>,
+            >,
+        ) -> crate::agent::Agent {
+            let mut builder = AgentBuilder::new(
+                std::env::temp_dir(),
+                Arc::new(LocalTerminalBackend::new()),
+                ToolNotificationHandle::noop(),
+            )
+            .from_definition(crate::config::AgentDefinition::default_grok_build());
+            if let Some(backend) = backend {
+                builder = builder.with_session_search_backend(backend);
+            }
+            builder.build().await.unwrap()
+        }
+
+        let without_backend = build(None).await;
+        assert!(
+            !without_backend
+                .tool_definitions()
+                .await
+                .iter()
+                .any(|definition| definition.function.name == "session_search")
+        );
+
+        let with_backend = build(Some(Arc::new(EmptySessionSearchBackend))).await;
+        assert!(
+            with_backend
+                .tool_definitions()
+                .await
+                .iter()
+                .any(|definition| definition.function.name == "session_search")
+        );
     }
 }

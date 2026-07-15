@@ -9,6 +9,7 @@ pub mod memory;
 pub mod opencode;
 pub mod read_file;
 pub mod search_tool;
+pub mod session_search;
 pub mod skills;
 pub mod task_output;
 pub mod use_tool;
@@ -25,5 +26,6 @@ pub use opencode::{
     OpenCodeSkillTool, OpenCodeTodoWriteTool, OpenCodeWriteTool,
 };
 pub use search_tool::SearchTool;
+pub use session_search::SessionSearchTool;
 pub use use_tool::{UseTool, UseToolInput};
 pub use web_search::WebSearchConfig;

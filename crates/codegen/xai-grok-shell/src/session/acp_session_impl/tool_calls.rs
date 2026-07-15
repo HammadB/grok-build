@@ -1331,6 +1331,7 @@ impl SessionActor {
                         | ToolKind::List
                         | ToolKind::MemorySearch
                         | ToolKind::MemoryGet
+                        | ToolKind::SessionSearch
                         | ToolKind::WebSearch
                         | ToolKind::WebFetch
                         | ToolKind::EnterPlan
@@ -1726,6 +1727,19 @@ impl SessionActor {
                 vec![],
                 vec![],
             ),
+            ToolInput::SessionSearch(search) => {
+                let end = search
+                    .query
+                    .char_indices()
+                    .nth(60)
+                    .map_or(search.query.len(), |(i, _)| i);
+                (
+                    format!("Session search: \"{}\"", &search.query[..end]),
+                    acp::ToolKind::Search,
+                    vec![],
+                    vec![],
+                )
+            }
             ToolInput::HashlineEdit(he) => (
                 format!("Edit `{}`", he.file_path),
                 acp::ToolKind::Edit,

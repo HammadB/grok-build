@@ -98,6 +98,7 @@ async fn web_search_uses_model_override_from_config_end_to_end() {
         skills: vec![],
         state_path: std::env::temp_dir().join("grok-web-search-e2e/state.json"),
         memory_backend: None,
+        session_search_backend: None,
         web_search_config: xai_grok_tools::implementations::web_search::WebSearchConfig::Enabled {
             api_key: web_search_sampling.api_key.clone().unwrap(),
             base_url: web_search_sampling.base_url.clone(),
@@ -177,6 +178,7 @@ async fn web_search_errors_when_configured_model_cannot_be_resolved() {
         skills: vec![],
         state_path: std::env::temp_dir().join("grok-web-search-disabled/state.json"),
         memory_backend: None,
+        session_search_backend: None,
         web_search_config: xai_grok_tools::implementations::web_search::WebSearchConfig::Disabled,
         web_fetch_config: Default::default(),
         lsp: None,
